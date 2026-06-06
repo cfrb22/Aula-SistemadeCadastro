@@ -1,130 +1,117 @@
 <script setup lang="ts">
 // Controla qual aba está ativa no momento
-// 'entrar'      → formulário de login (email + senha)
-// 'criar-conta' → formulário de cadastro (email + senha + confirmar senha)
 const abaAtiva = ref<'entrar' | 'criar-conta'>('entrar')
 
 // Campos do formulário de login
 const loginEmail = ref('')
-const loginSenha  = ref('')
+const loginSenha = ref('')
 
 // Campos do formulário de cadastro
 const cadastroEmail          = ref('')
 const cadastroSenha          = ref('')
 const cadastroConfirmarSenha = ref('')
+
+// Composable de autenticação — centraliza login, criarConta e logout
+const auth = useAuth()
+
+// Aciona o login ao submeter o formulário
+const handleLogin = () => {
+  auth.login(loginEmail.value, loginSenha.value)
+}
+
+// Aciona o cadastro ao submeter o formulário
+// Valida se as senhas conferem antes de chamar o Supabase
+const handleCriarConta = () => {
+  auth.erro.value = ''
+
+  // Validação local: senhas devem ser iguais antes de enviar ao servidor
+  if (cadastroSenha.value !== cadastroConfirmarSenha.value) {
+    auth.erro.value = 'As senhas não coincidem.'
+    return
+  }
+
+  auth.criarConta(cadastroEmail.value, cadastroSenha.value)
+}
 </script>
 
 <template>
-  <!--
-    LoginForm — formulário de autenticação com duas abas.
-    Não possui lógica de envio ainda, apenas estrutura visual.
-    Os campos usam BaseInput e os botões usam BaseButton.
-  -->
-  <div class="w-full max-w-md bg-background-card border border-border rounded-2xl shadow-2xl overflow-hidden">
+  <div class="w-full max-w-sm">
 
-    <!-- ── Abas ── -->
-    <!--
-      Cada aba altera a variável abaAtiva.
-      A aba ativa recebe borda inferior laranja (primary) e texto em destaque.
-      A aba inativa fica em texto muted para criar hierarquia visual.
-    -->
-    <div class="flex border-b border-border">
+    <!-- ── Seletor de abas (segmented control) ── -->
+    <div class="bg-background-surface border border-border rounded-md p-1 flex mb-8">
       <button
-        class="flex-1 py-4 text-sm font-semibold transition-all duration-150 focus:outline-none"
+        class="flex-1 py-2 text-xs font-bold tracking-widest uppercase rounded transition-all duration-150 focus:outline-none"
         :class="abaAtiva === 'entrar'
-          ? 'text-primary border-b-2 border-primary bg-background-card'
-          : 'text-foreground-muted hover:text-foreground bg-background-surface'"
-        @click="abaAtiva = 'entrar'"
+          ? 'bg-background-card text-foreground border border-border'
+          : 'text-foreground-subtle hover:text-foreground-muted'"
+        @click="abaAtiva = 'entrar'; auth.erro.value = ''"
       >
         Entrar
       </button>
 
       <button
-        class="flex-1 py-4 text-sm font-semibold transition-all duration-150 focus:outline-none"
+        class="flex-1 py-2 text-xs font-bold tracking-widest uppercase rounded transition-all duration-150 focus:outline-none"
         :class="abaAtiva === 'criar-conta'
-          ? 'text-primary border-b-2 border-primary bg-background-card'
-          : 'text-foreground-muted hover:text-foreground bg-background-surface'"
-        @click="abaAtiva = 'criar-conta'"
+          ? 'bg-background-card text-foreground border border-border'
+          : 'text-foreground-subtle hover:text-foreground-muted'"
+        @click="abaAtiva = 'criar-conta'; auth.erro.value = ''"
       >
-        Criar Conta
+        Criar conta
       </button>
     </div>
 
-    <!-- ── Conteúdo das abas ── -->
-    <div class="p-8">
+    <!-- ── Aba: Entrar ── -->
+    <form v-if="abaAtiva === 'entrar'" class="flex flex-col gap-6" novalidate @submit.prevent="handleLogin">
 
-      <!-- ── Aba: Entrar ── -->
-      <!--
-        Exibido quando abaAtiva === 'entrar'.
-        Campos: e-mail e senha.
-      -->
-      <form v-if="abaAtiva === 'entrar'" class="flex flex-col gap-5" novalidate>
-        <div>
-          <h2 class="text-xl font-bold text-foreground">Bem-vindo de volta</h2>
-          <p class="text-sm text-foreground-muted mt-1">Entre com suas credenciais para acessar.</p>
-        </div>
+      <div class="flex flex-col gap-1">
+        <h2 class="text-2xl font-black text-foreground tracking-tight">Bem-vindo de volta.</h2>
+        <p class="text-sm text-foreground-subtle">Entre com suas credenciais para continuar.</p>
+      </div>
 
-        <BaseInput
-          v-model="loginEmail"
-          id="login-email"
-          label="E-mail"
-          type="email"
-          placeholder="seu@email.com"
-        />
+      <div class="flex flex-col gap-4">
+        <BaseInput v-model="loginEmail" id="login-email" label="E-mail" type="email" placeholder="seu@email.com" />
+        <BaseInput v-model="loginSenha" id="login-senha" label="Senha"  type="password" placeholder="••••••••" />
+      </div>
 
-        <BaseInput
-          v-model="loginSenha"
-          id="login-senha"
-          label="Senha"
-          type="password"
-          placeholder="••••••••"
-        />
+      <div class="flex justify-end -mt-2">
+        <a href="#" class="text-xs text-foreground-subtle hover:text-primary transition-colors tracking-wide">
+          Esqueci minha senha
+        </a>
+      </div>
 
-        <BaseButton type="submit" variant="primary" size="md" class="w-full mt-1">
-          Entrar
-        </BaseButton>
-      </form>
+      <p v-if="auth.erro.value" class="text-xs text-danger tracking-wide -mt-2 text-center">
+        {{ auth.erro.value }}
+      </p>
 
-      <!-- ── Aba: Criar Conta ── -->
-      <!--
-        Exibido quando abaAtiva === 'criar-conta'.
-        Campos: e-mail, senha e confirmação de senha.
-      -->
-      <form v-else class="flex flex-col gap-5" novalidate>
-        <div>
-          <h2 class="text-xl font-bold text-foreground">Crie sua conta</h2>
-          <p class="text-sm text-foreground-muted mt-1">Preencha os dados abaixo para se cadastrar.</p>
-        </div>
+      <BaseButton type="submit" variant="primary" size="md" class="w-full" :loading="auth.carregando.value">
+        Entrar
+      </BaseButton>
 
-        <BaseInput
-          v-model="cadastroEmail"
-          id="cadastro-email"
-          label="E-mail"
-          type="email"
-          placeholder="seu@email.com"
-        />
+    </form>
 
-        <BaseInput
-          v-model="cadastroSenha"
-          id="cadastro-senha"
-          label="Senha"
-          type="password"
-          placeholder="••••••••"
-        />
+    <!-- ── Aba: Criar Conta ── -->
+    <form v-else class="flex flex-col gap-6" novalidate @submit.prevent="handleCriarConta">
 
-        <BaseInput
-          v-model="cadastroConfirmarSenha"
-          id="cadastro-confirmar-senha"
-          label="Confirmar Senha"
-          type="password"
-          placeholder="••••••••"
-        />
+      <div class="flex flex-col gap-1">
+        <h2 class="text-2xl font-black text-foreground tracking-tight">Crie sua conta.</h2>
+        <p class="text-sm text-foreground-subtle">Preencha os dados abaixo para começar.</p>
+      </div>
 
-        <BaseButton type="submit" variant="primary" size="md" class="w-full mt-1">
-          Criar Conta
-        </BaseButton>
-      </form>
+      <div class="flex flex-col gap-4">
+        <BaseInput v-model="cadastroEmail"          id="cadastro-email"           label="E-mail"          type="email"    placeholder="seu@email.com" />
+        <BaseInput v-model="cadastroSenha"          id="cadastro-senha"           label="Senha"           type="password" placeholder="••••••••" />
+        <BaseInput v-model="cadastroConfirmarSenha" id="cadastro-confirmar-senha" label="Confirmar Senha"  type="password" placeholder="••••••••" />
+      </div>
 
-    </div>
+      <p v-if="auth.erro.value" class="text-xs text-danger tracking-wide -mt-2 text-center">
+        {{ auth.erro.value }}
+      </p>
+
+      <BaseButton type="submit" variant="primary" size="md" class="w-full" :loading="auth.carregando.value">
+        Criar conta
+      </BaseButton>
+
+    </form>
+
   </div>
 </template>

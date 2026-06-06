@@ -43,11 +43,11 @@ const tipoEfetivo = computed(() => {
   -->
   <div class="flex flex-col gap-1.5 w-full">
 
-    <!-- Rótulo — só renderiza se a prop label for informada -->
+    <!-- Rótulo — label em uppercase tracking-wide para estética editorial/profissional -->
     <label
       v-if="label"
       :for="id"
-      class="text-sm font-medium text-foreground"
+      class="text-xs font-bold tracking-widest uppercase text-foreground-muted"
     >
       {{ label }}
     </label>
@@ -64,23 +64,21 @@ const tipoEfetivo = computed(() => {
         :placeholder="placeholder"
         :disabled="disabled"
         :class="[
-          'w-full rounded-lg px-4 py-2.5 text-base bg-background-surface text-foreground placeholder:text-foreground-subtle',
+          'w-full rounded-md px-4 py-3 text-sm bg-background-surface text-foreground placeholder:text-foreground-subtle',
           'border outline-none transition-all duration-150',
           'focus:ring-2 focus:ring-border-focus focus:ring-offset-1 focus:ring-offset-background',
           error
             ? 'border-danger focus:ring-danger'
-            : 'border-border hover:border-foreground-subtle',
-          disabled
-            ? 'opacity-50 cursor-not-allowed'
-            : '',
+            : 'border-border hover:border-foreground-subtle focus:border-border-focus',
+          disabled ? 'opacity-40 cursor-not-allowed' : '',
           type === 'password' ? 'pr-11' : '',
         ]"
       />
 
       <!--
         Botão de mostrar/ocultar senha — só aparece quando type === 'password'.
-        Alterna entre o ícone de olho aberto (senha oculta) e olho fechado (senha visível).
         type="button" evita que ele acione o submit do formulário pai.
+        tabindex="-1" para não atrapalhar a navegação por teclado.
       -->
       <button
         v-if="type === 'password'"
@@ -94,7 +92,7 @@ const tipoEfetivo = computed(() => {
         <svg
           v-if="!senhaVisivel"
           xmlns="http://www.w3.org/2000/svg"
-          class="w-5 h-5"
+          class="w-4 h-4"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -108,7 +106,7 @@ const tipoEfetivo = computed(() => {
         <svg
           v-else
           xmlns="http://www.w3.org/2000/svg"
-          class="w-5 h-5"
+          class="w-4 h-4"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -122,7 +120,7 @@ const tipoEfetivo = computed(() => {
     <!-- Mensagem de erro — só renderiza quando a prop error é informada -->
     <span
       v-if="error"
-      class="text-sm text-danger"
+      class="text-xs text-danger tracking-wide"
     >
       {{ error }}
     </span>

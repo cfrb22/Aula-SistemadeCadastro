@@ -14,6 +14,9 @@
   <div class="flex flex-col min-h-screen bg-background">
     <TheHeader />
 
+    <!-- Barra de boas-vindas com contexto do usuário logado -->
+    <UserWelcome />
+
     <main class="flex-1">
       <!-- Slot principal — o Nuxt injeta aqui o conteúdo da página ativa -->
       <slot />

@@ -28,33 +28,35 @@ const emit = defineEmits<{
 }>()
 
 // Mapa de classes por variante — usa as cores semânticas do tailwind.config.ts
+// Design: bordas nítidas, sem shadow excessivo — visual mais arquitetural que "soft"
 const variantClasses: Record<string, string> = {
   primary:   'bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active border-transparent',
-  secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary-hover active:bg-secondary-active border-border',
+  secondary: 'bg-transparent text-foreground border-border hover:border-foreground-subtle hover:text-foreground',
   danger:    'bg-danger text-danger-foreground hover:opacity-90 active:opacity-80 border-transparent',
-  ghost:     'bg-transparent text-primary hover:bg-secondary border-border',
+  ghost:     'bg-transparent text-foreground-muted hover:text-primary border-transparent',
 }
 
 // Mapa de classes por tamanho
+// tracking-wide e uppercase dão precisão tipográfica — menos "suave", mais editorial
 const sizeClasses: Record<string, string> = {
-  sm: 'px-3 py-1.5 text-sm rounded-md',
-  md: 'px-5 py-2   text-base rounded-lg',
-  lg: 'px-7 py-3   text-lg  rounded-xl',
+  sm: 'px-3.5 py-1.5 text-xs font-bold tracking-widest uppercase rounded',
+  md: 'px-5    py-2.5 text-sm font-bold tracking-wide  uppercase rounded-md',
+  lg: 'px-8    py-3.5 text-sm font-bold tracking-wide  uppercase rounded-md',
 }
 
 // Classe computada final do botão — combina variante, tamanho e estados
 const buttonClass = computed(() => [
-  'inline-flex items-center justify-center gap-2 font-semibold border transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-border-focus focus:ring-offset-2 focus:ring-offset-background',
+  'inline-flex items-center justify-center gap-2 border transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-border-focus focus:ring-offset-1 focus:ring-offset-background',
   variantClasses[props.variant],
   sizeClasses[props.size],
-  (props.disabled || props.loading) ? 'opacity-50 cursor-not-allowed pointer-events-none' : 'cursor-pointer',
+  (props.disabled || props.loading) ? 'opacity-40 cursor-not-allowed pointer-events-none' : 'cursor-pointer',
 ])
 </script>
 
 <template>
   <!--
     BaseButton — botão genérico do sistema
-    Uso básico:  <BaseButton>Salvar</BaseButton>
+    Uso básico:   <BaseButton>Salvar</BaseButton>
     Com variante: <BaseButton variant="secondary">Cancelar</BaseButton>
     Submit:       <BaseButton type="submit" :loading="salvando">Enviar</BaseButton>
   -->
