@@ -49,7 +49,7 @@ export const useFuncionarios = () => {
 
     const { error } = await supabase
       .from('funcionarios')
-      .insert(dados)
+      .insert(dados as any)
 
     carregando.value = false
 

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { Toaster } from 'vue-sonner'
-
 // layout: false — desativa completamente o layout padrão (sem header e sem footer)
 // Boas práticas: páginas de autenticação ficam fora do layout principal
 // pois são áreas isoladas, sem navegação e sem identidade de "usuário logado"
@@ -8,6 +6,9 @@ definePageMeta({ layout: false })
 </script>
 
 <template>
+  <!-- TheToaster fora do grid — evita ocupar célula e deslocar os painéis -->
+  <TheToaster />
+
   <!--
     Layout split-screen: padrão de interfaces SaaS profissionais (Linear, Vercel, etc.)
     Esquerda: painel de marca com identidade visual e pontos de valor
@@ -15,7 +16,6 @@ definePageMeta({ layout: false })
     Em telas pequenas o painel esquerdo some — só o formulário fica visível.
   -->
   <div class="min-h-screen grid lg:grid-cols-2 bg-background">
-    <component :is="Toaster" position="top-right" theme="dark" :rich-colors="true" />
 
     <!-- ── Painel esquerdo: identidade da marca ──
          Visível apenas em desktop (hidden em mobile).

@@ -496,12 +496,15 @@ css: ['vue-sonner/style.css']
 
 ### Componente TheToaster (app/components/TheToaster.vue)
 
-Singleton que encapsula o `Toaster` do vue-sonner com a configuração padrão do sistema (tema dark, posição top-right, cores ricas). Deve ser colocado uma vez em cada ponto de entrada:
+Singleton que encapsula **toda** a integração com o vue-sonner. Os layouts não conhecem o vue-sonner — apenas usam `<TheToaster />`.
 
+Internamente usa `<component :is="Toaster" />` (em vez de `<Toaster />` direto) para garantir que o Vue use o objeto importado do vue-sonner e não tente resolver por nome global no sistema de auto-import do Nuxt.
+
+Deve ser colocado uma vez em cada ponto de entrada da aplicação:
 - `app/layouts/default.vue` — para todas as páginas com layout
-- `app/pages/login.vue` — por estar fora do layout padrão
+- `app/pages/login.vue` — fora do grid, pois está fora do layout padrão
 
-**Importante:** usar `<component :is="Toaster" />` em vez de `<Toaster />` diretamente para garantir que o Nuxt resolva o componente importado do vue-sonner, não um componente global.
+**Regra:** layouts e páginas nunca importam diretamente do vue-sonner. Todo acesso ao toast passa por `TheToaster` (renderização) ou `useToast` (chamadas).
 
 ### Composable useToast (app/composables/useToast.ts)
 
