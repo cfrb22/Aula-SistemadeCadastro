@@ -1,4 +1,4 @@
-import type { Funcionario } from '~/types/funcionarios'
+import type { Funcionario, NovoFuncionario } from '~/types/funcionarios'
 
 // useFuncionarios — composable central para operações na tabela `funcionarios`
 // Centraliza toda a comunicação com o Supabase para que as páginas
@@ -39,5 +39,54 @@ export const useFuncionarios = () => {
     funcionarios.value = (data as Funcionario[]) ?? []
   }
 
-  return { funcionarios, buscar, carregando, erro }
+  // ── CRIAR ──────────────────────────────────────────────────────────────────
+  // Insere um novo funcionário na tabela.
+  // Retorna true em caso de sucesso ou false em caso de erro.
+  // O chamador decide o que fazer com o resultado (toast, reset, etc.)
+  const criar = async (dados: NovoFuncionario): Promise<boolean> => {
+    carregando.value = true
+    erro.value       = ''
+
+    const { error } = await supabase
+      .from('funcionarios')
+      .insert(dados)
+
+    carregando.value = false
+
+    if (error) {
+      erro.value = traduzirErro(error.message)
+      return false
+    }
+
+    return true
+  }
+
+  return { funcionarios, buscar, criar, carregando, erro }
+}
+
+// Traduz erros técnicos do Supabase para mensagens legíveis em pt-BR.
+// Adicione novos casos conforme surgirem durante o uso do sistema.
+function traduzirErro(mensagem: string): string {
+  const tabela: Record<string, string> = {
+    'duplicate key value violates unique constraint "funcionarios_email_key"':
+      'Este e-mail já está cadastrado para outro funcionário.',
+    'null value in column "nome"':
+      'O nome do funcionário é obrigatório.',
+    'null value in column "cargo"':
+      'O cargo do funcionário é obrigatório.',
+    'null value in column "email"':
+      'O e-mail do funcionário é obrigatório.',
+    'value too long for type character varying':
+      'Um dos campos excede o limite de caracteres permitido.',
+    'invalid input syntax for type numeric':
+      'O salário informado não é um número válido.',
+  }
+
+  const chaveExata = tabela[mensagem]
+  if (chaveExata) return chaveExata
+
+  const chaveParcial = Object.keys(tabela).find(k => mensagem.includes(k))
+  if (chaveParcial) return tabela[chaveParcial]!
+
+  return 'Erro ao processar a operação. Tente novamente.'
 }

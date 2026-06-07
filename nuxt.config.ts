@@ -4,6 +4,11 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   ssr: false,
 
+  // CSS global — carregado antes de qualquer componente
+  css: [
+    'vue-sonner/style.css', // estilos do sistema de toast (vue-sonner)
+  ],
+
   modules: [
     '@nuxtjs/tailwindcss',
     '@nuxtjs/supabase',

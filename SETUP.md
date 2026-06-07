@@ -480,6 +480,136 @@ SistemaCadastroAuth/
 
 ---
 
+## Passo 10 — Sistema de Toast (vue-sonner)
+
+### Instalação
+
+```bash
+npm install vue-sonner
+```
+
+O CSS do vue-sonner é carregado globalmente via `nuxt.config.ts`:
+
+```ts
+css: ['vue-sonner/style.css']
+```
+
+### Componente TheToaster (app/components/TheToaster.vue)
+
+Singleton que encapsula o `Toaster` do vue-sonner com a configuração padrão do sistema (tema dark, posição top-right, cores ricas). Deve ser colocado uma vez em cada ponto de entrada:
+
+- `app/layouts/default.vue` — para todas as páginas com layout
+- `app/pages/login.vue` — por estar fora do layout padrão
+
+**Importante:** usar `<component :is="Toaster" />` em vez de `<Toaster />` diretamente para garantir que o Nuxt resolva o componente importado do vue-sonner, não um componente global.
+
+### Composable useToast (app/composables/useToast.ts)
+
+Wrapper do vue-sonner para auto-import. Expõe métodos em português:
+
+| Método | Descrição |
+|--------|-----------|
+| `sucesso(msg)` | Toast verde — operação concluída |
+| `erro(msg)` | Toast vermelho — falha na operação |
+| `info(msg)` | Toast neutro — informação |
+| `aviso(msg)` | Toast amarelo — atenção |
+
+**Uso:**
+```ts
+const toast = useToast()
+toast.sucesso('Salvo com sucesso!')
+toast.erro('Erro ao salvar.')
+```
+
+---
+
+## Passo 11 — Formulário de Funcionário
+
+### Componente FuncionarioForm (app/components/FuncionarioForm.vue)
+
+Formulário dual — serve para criar e editar funcionários controlado pela prop `isNovo`.
+
+**Props:**
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `isNovo` | `boolean` | `true` | `true` = modo criação, `false` = modo edição |
+
+**Campos:** Nome, Cargo, E-mail, Salário (R$), Endereço
+
+**Validação (client-side):** todos os campos são obrigatórios; e-mail valida formato. Os erros aparecem inline abaixo de cada campo via prop `:error` do `BaseInput` — sem submissão ao Supabase se houver campos inválidos.
+
+**Fluxo de criação (`isNovo=true`):**
+1. Usuário preenche os campos e clica em **Salvar**
+2. Validação local — bloqueia se algum campo inválido
+3. Chama `criar()` do `useFuncionarios` → `insert` no Supabase
+4. Sucesso → toast verde + formulário resetado
+5. Erro → toast vermelho com mensagem em pt-BR
+
+**Botão condicional:**
+- `isNovo=true` → botão **Salvar** (`variant="primary"`)
+- `isNovo=false` → botão **Editar** (`variant="secondary"`)
+
+Ambos exibem spinner enquanto aguardam o Supabase (`:loading="carregando"`).
+
+### Tradução de erros do Supabase (useFuncionarios)
+
+A função `traduzirErro()` converte mensagens técnicas do Supabase para pt-BR. Casos cobertos:
+
+| Erro Supabase | Mensagem exibida |
+|---------------|-----------------|
+| `duplicate key value violates unique constraint "funcionarios_email_key"` | Este e-mail já está cadastrado para outro funcionário. |
+| `null value in column "nome"` | O nome do funcionário é obrigatório. |
+| `value too long for type character varying` | Um dos campos excede o limite de caracteres permitido. |
+| Qualquer outro erro | Erro ao processar a operação. Tente novamente. |
+
+### Página novocadastro (app/pages/novocadastro.vue)
+
+Renderiza `<FuncionarioForm :is-novo="true" />` dentro de um card com título e subtítulo. O `isNovo=true` é sempre fixo nesta página.
+
+---
+
+## Estrutura final do projeto
+
+```
+SistemaCadastroAuth/
+├── app/
+│   ├── components/
+│   │   ├── BaseButton.vue         ← botão genérico (Base = reutilizável)
+│   │   ├── BaseInput.vue          ← input genérico com toggle de senha
+│   │   ├── FuncionarioForm.vue    ← formulário de criação/edição de funcionário
+│   │   ├── FuncionariosTabela.vue ← tabela de funcionários com estados
+│   │   ├── LoginForm.vue          ← formulário de login/cadastro com abas
+│   │   ├── LogoutButton.vue       ← botão de logout reutilizável
+│   │   ├── TheFooter.vue          ← rodapé (The = singleton)
+│   │   ├── TheHeader.vue          ← cabeçalho/menu (The = singleton)
+│   │   ├── TheToaster.vue         ← wrapper do sistema de toast (The = singleton)
+│   │   └── UserWelcome.vue        ← barra de boas-vindas com e-mail e data
+│   ├── composables/
+│   │   ├── useAuth.ts             ← autenticação (login, estado, erros)
+│   │   ├── useFuncionarios.ts     ← operações na tabela funcionarios (buscar, criar)
+│   │   └── useToast.ts            ← wrapper do vue-sonner para auto-import
+│   ├── middleware/
+│   │   └── auth.global.ts         ← proteção de rotas (global, automático)
+│   ├── layouts/
+│   │   └── default.vue            ← layout padrão (header + slot + footer)
+│   ├── pages/
+│   │   ├── index.vue              ← rota /  (lista de funcionários)
+│   │   ├── login.vue              ← rota /login  (sem layout)
+│   │   └── novocadastro.vue       ← rota /novocadastro  (formulário de cadastro)
+│   ├── types/
+│   │   └── funcionarios.ts        ← tipos TypeScript da tabela funcionarios
+│   └── app.vue                    ← raiz da aplicação
+├── public/
+├── .env.example                   ← template das variáveis de ambiente (vai ao git)
+├── nuxt.config.ts                 ← configuração do Nuxt + Supabase + CSS global
+├── tailwind.config.ts             ← sistema de cores semântico
+├── package.json
+└── tsconfig.json
+```
+
+---
+
 ## Dependências instaladas
 
 | Pacote | Versão | Finalidade |
@@ -490,3 +620,4 @@ SistemaCadastroAuth/
 | `@nuxtjs/tailwindcss` | `6.14.0` | Integração Tailwind com Nuxt |
 | `@headlessui/vue` | — | Componentes acessíveis sem estilo |
 | `@nuxtjs/supabase` | `2.0.9` | Autenticação e banco de dados via Supabase |
+| `vue-sonner` | `2.0.9` | Sistema de notificações toast |
