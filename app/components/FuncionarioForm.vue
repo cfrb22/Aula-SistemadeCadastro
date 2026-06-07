@@ -1,24 +1,20 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
+import type { Funcionario } from '~/types/funcionarios'
 
-// Prop que define o modo do formulário:
-// isNovo=true  → criação de novo funcionário (padrão)
-// isNovo=false → edição de funcionário existente
 const props = withDefaults(defineProps<{
-  isNovo?: boolean
+  isNovo?:      boolean
+  funcionario?: Funcionario
 }>(), {
   isNovo: true,
 })
 
-// Campos editáveis — refletem os campos de NovoFuncionario em tipos/funcionarios.ts
-// Os campos id, created_at e updated_at são gerados automaticamente pelo banco
 const nome     = ref('')
 const cargo    = ref('')
 const endereco = ref('')
 const email    = ref('')
 const salario  = ref('')
 
-// Erros por campo — exibidos abaixo de cada BaseInput via prop :error
 const erros = reactive({
   nome:     '',
   cargo:    '',
@@ -27,10 +23,20 @@ const erros = reactive({
   endereco: '',
 })
 
-const { criar, carregando, erro } = useFuncionarios()
+const { criar, atualizar, carregando, erro } = useFuncionarios()
 
-// Valida todos os campos antes de enviar ao Supabase.
-// Retorna true se tudo estiver OK, false caso haja erros.
+// Preenche os campos quando um funcionário existente é passado via prop.
+// watch com immediate=true garante o preenchimento tanto na montagem quanto
+// em atualizações reativas do prop (ex.: dados carregados de forma assíncrona).
+watch(() => props.funcionario, (f) => {
+  if (!f) return
+  nome.value     = f.nome
+  cargo.value    = f.cargo
+  endereco.value = f.endereco ?? ''
+  email.value    = f.email
+  salario.value  = String(f.salario)
+}, { immediate: true })
+
 const validar = (): boolean => {
   erros.nome     = nome.value.trim()     ? '' : 'Nome é obrigatório.'
   erros.cargo    = cargo.value.trim()    ? '' : 'Cargo é obrigatório.'
@@ -48,7 +54,6 @@ const validar = (): boolean => {
   return Object.values(erros).every(e => e === '')
 }
 
-// Limpa todos os campos e erros após salvar com sucesso
 const resetar = () => {
   nome.value     = ''
   cargo.value    = ''
@@ -62,19 +67,31 @@ const resetar = () => {
 const handleSalvar = async () => {
   if (!validar()) return
 
-  const sucesso = await criar({
+  const dados = {
     nome:     nome.value.trim(),
     cargo:    cargo.value.trim(),
     email:    email.value.trim(),
     endereco: endereco.value.trim(),
     salario:  Number(salario.value),
-  })
+  }
 
-  if (sucesso) {
-    toast.success('Funcionário cadastrado com sucesso!')
-    resetar()
+  if (props.isNovo) {
+    const sucesso = await criar(dados)
+    if (sucesso) {
+      toast.success('Funcionário cadastrado com sucesso!')
+      resetar()
+    } else {
+      toast.error(erro.value || 'Erro ao salvar o funcionário.')
+    }
   } else {
-    toast.error(erro.value || 'Erro ao salvar o funcionário.')
+    if (!props.funcionario?.id) return
+    const sucesso = await atualizar(props.funcionario.id, dados)
+    if (sucesso) {
+      toast.success('Funcionário atualizado com sucesso!')
+      await navigateTo('/')
+    } else {
+      toast.error(erro.value || 'Erro ao atualizar o funcionário.')
+    }
   }
 }
 </script>
@@ -82,7 +99,6 @@ const handleSalvar = async () => {
 <template>
   <form class="flex flex-col gap-6" novalidate @submit.prevent="handleSalvar">
 
-    <!-- Grade de campos — 2 colunas em telas médias -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
       <BaseInput
@@ -121,7 +137,6 @@ const handleSalvar = async () => {
         :error="erros.salario"
       />
 
-      <!-- Endereço ocupa as 2 colunas por ser um campo mais longo -->
       <div class="md:col-span-2">
         <BaseInput
           v-model="endereco"
@@ -135,13 +150,12 @@ const handleSalvar = async () => {
 
     </div>
 
-    <!-- Botão condicional: Salvar (novo) ou Editar (existente) -->
     <div class="flex justify-end pt-2">
       <BaseButton v-if="props.isNovo" type="submit" variant="primary" size="md" :loading="carregando">
         Salvar
       </BaseButton>
-      <BaseButton v-else type="submit" variant="secondary" size="md" :loading="carregando">
-        Editar
+      <BaseButton v-else type="submit" variant="primary" size="md">
+        Salvar alterações
       </BaseButton>
     </div>
 

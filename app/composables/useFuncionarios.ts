@@ -1,4 +1,4 @@
-import type { Funcionario, NovoFuncionario } from '~/types/funcionarios'
+import type { Funcionario, NovoFuncionario, AtualizarFuncionario } from '~/types/funcionarios'
 
 // useFuncionarios — composable central para operações na tabela `funcionarios`
 // Centraliza toda a comunicação com o Supabase para que as páginas
@@ -17,7 +17,7 @@ export const useFuncionarios = () => {
   // Mensagem de erro da última operação — vazia se sem erro
   const erro = ref('')
 
-  // ── BUSCAR ─────────────────────────────────────────────────────────────────
+  // ── BUSCAR TODOS ───────────────────────────────────────────────────────────
   // Carrega todos os funcionários da tabela ordenados por nome.
   // Popula o ref `funcionarios` com o resultado.
   const buscar = async () => {
@@ -37,6 +37,29 @@ export const useFuncionarios = () => {
     }
 
     funcionarios.value = (data as Funcionario[]) ?? []
+  }
+
+  // ── BUSCAR POR ID ──────────────────────────────────────────────────────────
+  // Retorna um único funcionário pelo seu UUID.
+  // Retorna null e popula `erro` se não encontrado ou em caso de falha.
+  const buscarPorId = async (id: string): Promise<Funcionario | null> => {
+    carregando.value = true
+    erro.value       = ''
+
+    const { data, error } = await supabase
+      .from('funcionarios')
+      .select('*')
+      .eq('id', id)
+      .single()
+
+    carregando.value = false
+
+    if (error) {
+      erro.value = error.message
+      return null
+    }
+
+    return data as Funcionario
   }
 
   // ── CRIAR ──────────────────────────────────────────────────────────────────
@@ -61,7 +84,50 @@ export const useFuncionarios = () => {
     return true
   }
 
-  return { funcionarios, buscar, criar, carregando, erro }
+  // ── ATUALIZAR ──────────────────────────────────────────────────────────────
+  // Atualiza os campos de um funcionário existente pelo seu UUID.
+  // Retorna true em caso de sucesso ou false em caso de erro.
+  const atualizar = async (id: string, dados: AtualizarFuncionario): Promise<boolean> => {
+    carregando.value = true
+    erro.value       = ''
+
+    const { error } = await (supabase.from('funcionarios') as any)
+      .update(dados)
+      .eq('id', id)
+
+    carregando.value = false
+
+    if (error) {
+      erro.value = traduzirErro(error.message)
+      return false
+    }
+
+    return true
+  }
+
+  // ── EXCLUIR ────────────────────────────────────────────────────────────────
+  // Remove permanentemente um funcionário pelo seu UUID.
+  // Retorna true em caso de sucesso ou false em caso de erro.
+  const excluir = async (id: string): Promise<boolean> => {
+    carregando.value = true
+    erro.value       = ''
+
+    const { error } = await supabase
+      .from('funcionarios')
+      .delete()
+      .eq('id', id)
+
+    carregando.value = false
+
+    if (error) {
+      erro.value = traduzirErro(error.message)
+      return false
+    }
+
+    return true
+  }
+
+  return { funcionarios, buscar, buscarPorId, criar, atualizar, excluir, carregando, erro }
 }
 
 // Traduz erros técnicos do Supabase para mensagens legíveis em pt-BR.
