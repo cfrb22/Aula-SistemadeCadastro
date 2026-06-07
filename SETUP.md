@@ -549,9 +549,18 @@ Formulário dual — serve para criar e editar funcionários controlado pela pro
 4. Sucesso → toast verde + formulário resetado
 5. Erro → toast vermelho com mensagem em pt-BR
 
+**Props:**
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `isNovo` | `boolean` | `true` | `true` = modo criação, `false` = modo edição |
+| `funcionario` | `Funcionario \| undefined` | — | Dados do funcionário para pré-preencher no modo edição |
+
+Quando `funcionario` é passado, os campos são preenchidos via `watch({ immediate: true })` — funciona tanto na montagem quanto em atualizações reativas do prop.
+
 **Botão condicional:**
-- `isNovo=true` → botão **Salvar** (`variant="primary"`)
-- `isNovo=false` → botão **Editar** (`variant="secondary"`)
+- `isNovo=true` → botão **Salvar** (`variant="primary"`) → chama `criar()` → toast + reset + permanece na página
+- `isNovo=false` → botão **Salvar alterações** (`variant="primary"`) → chama `atualizar()` → toast + redireciona para `/`
 
 Ambos exibem spinner enquanto aguardam o Supabase (`:loading="carregando"`).
 
@@ -572,37 +581,131 @@ Renderiza `<FuncionarioForm :is-novo="true" />` dentro de um card com título e 
 
 ---
 
+## Passo 12 — CRUD Completo de Funcionários
+
+### Operações adicionadas ao useFuncionarios
+
+| Função | Descrição |
+|--------|-----------|
+| `buscarPorId(id)` | Retorna um único funcionário pelo UUID. Usa `.single()` do Supabase. |
+| `atualizar(id, dados)` | Atualiza campos de um funcionário existente via `.update().eq('id', id)`. |
+| `excluir(id)` | Remove permanentemente um funcionário via `.delete().eq('id', id)`. |
+
+Todas retornam `Promise<boolean>` — `true` em caso de sucesso, `false` em erro (popula `erro.value`).
+
+### Página de edição (app/pages/funcionarios/editar/[id].vue)
+
+Rota dinâmica `/funcionarios/editar/:id` — recebe o UUID via `route.params.id`.
+
+**Estados da página:**
+
+| Estado | Comportamento |
+|--------|---------------|
+| Carregando | Spinner enquanto `buscarPorId` executa |
+| Não encontrado | Mensagem de erro com link para voltar |
+| Com dados | Card com identificação do registro + `FuncionarioForm` pré-preenchido |
+
+**Cabeçalho:** título + subtítulo + botão "Voltar" alinhado à direita (via `NuxtLink to="/"`).
+
+### Componente BaseModal (app/components/BaseModal.vue)
+
+Modal genérico reutilizável. Serve como base para qualquer modal do sistema.
+
+**Props:**
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `aberto` | `boolean` | Controla visibilidade do modal |
+
+**Emits:** `fechar` — disparado ao clicar no backdrop.
+
+**Implementação:**
+- `<Teleport to="body">` — garante que o modal flutue acima de todo o conteúdo, sem problemas de `z-index` com elementos pai
+- `<Transition>` com `opacity` — abertura/fechamento suave
+- Backdrop com `bg-black/60 backdrop-blur-sm`
+- Clique no backdrop emite `fechar`
+- Container do conteúdo fica em `z-10` relativo ao backdrop
+
+**Uso:**
+```vue
+<BaseModal :aberto="modalAberto" @fechar="fecharModal">
+  <!-- conteúdo do modal -->
+</BaseModal>
+```
+
+### Componente FuncionarioModalExcluir (app/components/FuncionarioModalExcluir.vue)
+
+Modal de confirmação específico para exclusão de funcionário. Usa `BaseModal` internamente.
+
+**Props:**
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `aberto` | `boolean` | Controla visibilidade |
+| `funcionario` | `Funcionario \| null` | Dado do funcionário a ser excluído (exibe o nome na mensagem) |
+
+**Emits:** `fechar` e `confirmar`.
+
+**Layout:**
+- Ícone de lixeira em círculo vermelho suave (danger/10 com borda danger/20)
+- Título + mensagem com nome do funcionário em destaque
+- Botões: **Cancelar** (`variant="ghost"`) e **Excluir** (`variant="danger"`)
+
+### Ícones de ação na FuncionariosTabela
+
+Coluna de ações adicionada ao final de cada linha com dois botões:
+
+| Ícone | Ação | Comportamento |
+|-------|------|---------------|
+| Lápis | Editar | `NuxtLink` para `/funcionarios/editar/:id` |
+| Lixeira | Excluir | Abre `FuncionarioModalExcluir` com o funcionário selecionado |
+
+Ambos mudam de cor no hover: lápis → `text-primary` (laranja), lixeira → `text-danger` (vermelho).
+
+**Fluxo de exclusão:**
+1. Clica na lixeira → `abrirModalExcluir(funcionario)` — salva referência e abre modal
+2. Modal exibe nome do funcionário + dois botões
+3. **Cancelar** → `fecharModal()` — fecha sem nada
+4. **Excluir** → `confirmarExclusao()` → chama `excluir(id)` → toast de sucesso → fecha modal → `buscar()` atualiza a lista
+
+---
+
 ## Estrutura final do projeto
 
 ```
 SistemaCadastroAuth/
 ├── app/
 │   ├── components/
-│   │   ├── BaseButton.vue         ← botão genérico (Base = reutilizável)
-│   │   ├── BaseInput.vue          ← input genérico com toggle de senha
-│   │   ├── FuncionarioForm.vue    ← formulário de criação/edição de funcionário
-│   │   ├── FuncionariosTabela.vue ← tabela de funcionários com estados
-│   │   ├── LoginForm.vue          ← formulário de login/cadastro com abas
-│   │   ├── LogoutButton.vue       ← botão de logout reutilizável
-│   │   ├── TheFooter.vue          ← rodapé (The = singleton)
-│   │   ├── TheHeader.vue          ← cabeçalho/menu (The = singleton)
-│   │   ├── TheToaster.vue         ← wrapper do sistema de toast (The = singleton)
-│   │   └── UserWelcome.vue        ← barra de boas-vindas com e-mail e data
+│   │   ├── BaseButton.vue              ← botão genérico (Base = reutilizável)
+│   │   ├── BaseInput.vue               ← input genérico com toggle de senha
+│   │   ├── BaseModal.vue               ← modal genérico flutuante com Teleport
+│   │   ├── FuncionarioForm.vue         ← formulário criação/edição de funcionário
+│   │   ├── FuncionarioModalExcluir.vue ← modal de confirmação de exclusão
+│   │   ├── FuncionariosTabela.vue      ← tabela com ações de editar e excluir
+│   │   ├── LoginForm.vue               ← formulário de login/cadastro com abas
+│   │   ├── LogoutButton.vue            ← botão de logout reutilizável
+│   │   ├── TheFooter.vue               ← rodapé (The = singleton)
+│   │   ├── TheHeader.vue               ← cabeçalho/menu (The = singleton)
+│   │   ├── TheToaster.vue              ← wrapper do sistema de toast (The = singleton)
+│   │   └── UserWelcome.vue             ← barra de boas-vindas com e-mail e data
 │   ├── composables/
-│   │   ├── useAuth.ts             ← autenticação (login, estado, erros)
-│   │   ├── useFuncionarios.ts     ← operações na tabela funcionarios (buscar, criar)
-│   │   └── useToast.ts            ← wrapper do vue-sonner para auto-import
+│   │   ├── useAuth.ts                  ← autenticação (login, estado, erros)
+│   │   ├── useFuncionarios.ts          ← CRUD completo da tabela funcionarios
+│   │   └── useToast.ts                 ← wrapper do vue-sonner para auto-import
 │   ├── middleware/
-│   │   └── auth.global.ts         ← proteção de rotas (global, automático)
+│   │   └── auth.global.ts              ← proteção de rotas (global, automático)
 │   ├── layouts/
-│   │   └── default.vue            ← layout padrão (header + slot + footer)
+│   │   └── default.vue                 ← layout padrão (header + slot + footer)
 │   ├── pages/
-│   │   ├── index.vue              ← rota /  (lista de funcionários)
-│   │   ├── login.vue              ← rota /login  (sem layout)
-│   │   └── novocadastro.vue       ← rota /novocadastro  (formulário de cadastro)
+│   │   ├── funcionarios/
+│   │   │   └── editar/
+│   │   │       └── [id].vue            ← rota /funcionarios/editar/:id
+│   │   ├── index.vue                   ← rota /  (lista de funcionários)
+│   │   ├── login.vue                   ← rota /login  (sem layout)
+│   │   └── novocadastro.vue            ← rota /novocadastro  (formulário de cadastro)
 │   ├── types/
-│   │   └── funcionarios.ts        ← tipos TypeScript da tabela funcionarios
-│   └── app.vue                    ← raiz da aplicação
+│   │   └── funcionarios.ts             ← tipos TypeScript da tabela funcionarios
+│   └── app.vue                         ← raiz da aplicação
 ├── public/
 ├── .env.example                   ← template das variáveis de ambiente (vai ao git)
 ├── nuxt.config.ts                 ← configuração do Nuxt + Supabase + CSS global
