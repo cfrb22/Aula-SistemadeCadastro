@@ -4,5 +4,7 @@ definePageMeta({ layout: 'default' })
 </script>
 
 <template>
-  <div></div>
+  <div class="max-w-5xl mx-auto px-6 py-10">
+    <FuncionariosTabela />
+  </div>
 </template>

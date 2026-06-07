@@ -385,30 +385,91 @@ Middleware **global** que roda automaticamente em todas as trocas de rota (sufix
 
 ---
 
+## Passo 9 — Módulo de Funcionários
+
+### Tipos (app/types/funcionarios.ts)
+
+Arquivo com os tipos TypeScript que espelham exatamente a tabela `funcionarios` do Supabase.
+
+| Tipo exportado | Descrição |
+|----------------|-----------|
+| `Funcionario` | Interface completa — todos os campos retornados pelo banco |
+| `NovoFuncionario` | Payload de criação — omite `id`, `created_at`, `updated_at` |
+| `AtualizarFuncionario` | Payload de atualização — todos os campos opcionais (Partial) |
+
+### Composable useFuncionarios (app/composables/useFuncionarios.ts)
+
+Centraliza todas as operações com a tabela `funcionarios`. As páginas e componentes nunca interagem diretamente com o Supabase.
+
+**Retorna:**
+
+| Propriedade | Tipo | Descrição |
+|-------------|------|-----------|
+| `funcionarios` | `Ref<Funcionario[]>` | Lista reativa atualizada após cada busca |
+| `buscar` | `() => Promise` | Carrega todos os funcionários ordenados por nome |
+| `carregando` | `Ref<boolean>` | Estado de loading durante a requisição |
+| `erro` | `Ref<string>` | Mensagem de erro da última operação (vazia se sem erro) |
+
+**Uso:**
+```ts
+const { funcionarios, buscar, carregando, erro } = useFuncionarios()
+await buscar() // popula o ref `funcionarios`
+```
+
+**Ações implementadas:** buscar (listar todos)
+**Ações pendentes:** criar, atualizar, excluir
+
+### Componente FuncionariosTabela (app/components/FuncionariosTabela.vue)
+
+Componente responsável por exibir a listagem de funcionários em formato de tabela. Usa o composable `useFuncionarios` internamente — a página não precisa conhecer o Supabase.
+
+**Colunas exibidas:** Nome, Cargo, E-mail
+
+**Estados tratados:**
+
+| Estado | Comportamento |
+|--------|---------------|
+| Carregando | Spinner animado com mensagem |
+| Erro | Mensagem de erro + botão "Tentar novamente" |
+| Vazio | Mensagem quando não há registros |
+| Com dados | Tabela com hover por linha e contador de registros |
+
+**Uso:**
+```vue
+<FuncionariosTabela />
+```
+O componente busca os dados automaticamente via `onMounted` — não é necessário chamar nada na página.
+
+---
+
 ## Estrutura final do projeto
 
 ```
 SistemaCadastroAuth/
 ├── app/
 │   ├── components/
-│   │   ├── BaseButton.vue     ← botão genérico (Base = reutilizável)
-│   │   ├── BaseInput.vue      ← input genérico com toggle de senha
-│   │   ├── LoginForm.vue      ← formulário de login/cadastro com abas
-│   │   ├── LogoutButton.vue   ← botão de logout reutilizável
-│   │   ├── TheFooter.vue      ← rodapé (The = singleton)
-│   │   ├── TheHeader.vue      ← cabeçalho/menu (The = singleton)
-│   │   └── UserWelcome.vue    ← barra de boas-vindas com e-mail e data
+│   │   ├── BaseButton.vue       ← botão genérico (Base = reutilizável)
+│   │   ├── BaseInput.vue        ← input genérico com toggle de senha
+│   │   ├── FuncionariosTabela.vue ← tabela de funcionários com estados
+│   │   ├── LoginForm.vue        ← formulário de login/cadastro com abas
+│   │   ├── LogoutButton.vue     ← botão de logout reutilizável
+│   │   ├── TheFooter.vue        ← rodapé (The = singleton)
+│   │   ├── TheHeader.vue        ← cabeçalho/menu (The = singleton)
+│   │   └── UserWelcome.vue      ← barra de boas-vindas com e-mail e data
 │   ├── composables/
-│   │   └── useAuth.ts         ← autenticação (login, estado, erros)
+│   │   ├── useAuth.ts           ← autenticação (login, estado, erros)
+│   │   └── useFuncionarios.ts   ← operações na tabela funcionarios
 │   ├── middleware/
-│   │   └── auth.global.ts     ← proteção de rotas (global, automático)
+│   │   └── auth.global.ts       ← proteção de rotas (global, automático)
 │   ├── layouts/
-│   │   └── default.vue        ← layout padrão (header + slot + footer)
+│   │   └── default.vue          ← layout padrão (header + slot + footer)
 │   ├── pages/
-│   │   ├── index.vue          ← rota /  (usa layout default)
-│   │   ├── login.vue          ← rota /login  (sem layout)
-│   │   └── novocadastro.vue   ← rota /novocadastro  (usa layout default)
-│   └── app.vue                ← raiz da aplicação
+│   │   ├── index.vue            ← rota /  (lista de funcionários)
+│   │   ├── login.vue            ← rota /login  (sem layout)
+│   │   └── novocadastro.vue     ← rota /novocadastro  (usa layout default)
+│   ├── types/
+│   │   └── funcionarios.ts      ← tipos TypeScript da tabela funcionarios
+│   └── app.vue                  ← raiz da aplicação
 ├── public/
 ├── .env.example               ← template das variáveis de ambiente (vai ao git)
 ├── nuxt.config.ts             ← configuração do Nuxt + Supabase
